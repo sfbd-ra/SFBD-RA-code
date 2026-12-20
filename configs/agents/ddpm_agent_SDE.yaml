@@ -1,0 +1,73 @@
+_target_: agents.ddpm_agent_SDE.DiffusionSDE
+_recursive_: false
+
+model:
+  _target_: agents.models.diffusion.sde_diffusion.SDEDiffusion
+  _recursive_: false
+  
+  # Dimensions from environment
+  state_dim: ${obs_dim}
+  action_dim: ${action_dim}
+  loss_type: 'l2'
+  n_timesteps: 24
+  model:
+    _target_: agents.models.diffusion.diffusion_models_2.DiffusionMLPNetwork
+    action_dim: ${action_dim}
+    obs_dim: ${obs_dim}
+    t_dim: 8
+    residual_style: True
+    hidden_dim: ${hidden_dim}
+    num_hidden_layers: ${num_hidden_layers}
+    dropout: 0
+    activation: "SiLU"
+    device: ${device}
+    goal_conditioned: False
+  
+  # # Loss kwargs
+  # loss:
+  #   _target_: agents.models.diffusion.edm_loss.EDMLoss
+  #   P_mean: -1.2
+  #   P_std: 1.2
+  #   sigma_data: 0.5
+    
+  # SDE parameters
+  sigma_min: 0.002
+  sigma_max: 80
+  sigma_data: 0.5
+  
+  # EDM noise distribution parameters
+  P_mean: -1.2
+  P_std: 1.2
+
+optimization:
+  _target_: torch.optim.AdamW
+  lr: 1e-3
+  weight_decay: 1e-5
+  # betas: [0.9, 0.999] 
+  # lr: 5e-4
+  # weight_decay: 1e-6
+
+trainset: ${trainset}
+valset: ${valset}
+train_batch_size: ${train_batch_size}
+val_batch_size: ${val_batch_size}
+num_workers: ${num_workers}
+epoch: ${epoch}
+device: ${device}
+scale_data: ${scale_data}
+eval_every_n_epochs: ${eval_every_n_epochs}
+
+# SDE-specific parameters
+base_sigma: 0.5
+num_steps: 25
+
+# Regular agent parameters (maintaining compatibility)
+# discount: 0.99
+use_ema: True
+decay: 0.995
+update_ema_every_n_steps: 1
+goal_window_size: 1
+window_size: ${window_size}
+# diffusion_kde: false
+# diffusion_kde_samples: 100
+goal_conditioned: False

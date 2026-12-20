@@ -1,0 +1,141 @@
+defaults:
+  - agents: ddpm_agent_SDE
+#  - override hydra/launcher: submitit_slurm
+
+# Parameterized iteration settings
+iteration: 1  # Default iteration number
+sigma: 0.002  # Noise sigma
+gmm_sigma: 0.004  # GMM sigma
+batch: 5
+agent_name: ddpm_SDE
+log_dir: logs/aligning/clean
+human_demo: False
+
+# transfer_core: False 
+#Original clean dataset
+# train_data_path: environments/dataset/data/aligning/train_files.pkl
+# eval_data_path: environments/dataset/data/aligning/eval_files.pkl
+
+# These will be overridden by denoise.py
+train_data_path: rollout_data/noisy_rollouts/GMM_test/dataset_iter_3_sigma0.002_GMM0.004/train_files_sde.pkl
+eval_data_path: rollout_data/noisy_rollouts/GMM_test/dataset_iter_3_sigma0.002_GMM0.004/eval_files_sde.pkl
+rp_data_dir: rollout_data/noisy_rollouts/GMM_test/dataset_iter_1_sigma0.002_GMM0.004 
+
+# Train file for first iteration
+# train_data_path: rollout_data/original_dataset/train_files_sde.pkl
+# eval_data_path: rollout_data/original_dataset/eval_files_sde.pkl
+
+# train_data_path: rollout_data/original_dataset_2nd/train_files_sde.pkl
+# eval_data_path: rollout_data/original_dataset_2nd/eval_files_sde.pkl
+
+# train_data_path: rollout_data/original_dataset_3rd/train_files_sde.pkl
+# eval_data_path: rollout_data/original_dataset_3rd/eval_files_sde.pkl
+
+# train_data_path: rollout_data/original_dataset_5th/train_files_sde.pkl
+# eval_data_path: rollout_data/original_dataset_5th/eval_files_sde.pkl
+
+# train_data_path: rollout_data/noisy_rollouts/3rd_denoise_dataset_sigma0.004_20ep/train_files_sde.pkl
+# eval_data_path: rollout_data/noisy_rollouts/3rd_denoise_dataset_sigma0.004_20ep/eval_files_sde.pkl
+
+# train_data_path: rollout_data/noisy_rollouts/3rd_denoise_dataset_sigma0.002_100ep/train_files_sde.pkl
+# eval_data_path: rollout_data/noisy_rollouts/3rd_denoise_dataset_sigma0.002_100ep/eval_files_sde.pkl
+
+# train_data_path: rollout_data/noisy_rollouts/4th_denoise_dataset_sigma0.002_100ep/train_files_sde.pkl
+# eval_data_path: rollout_data/noisy_rollouts/4th_denoise_dataset_sigma0.002_100ep/eval_files_sde.pkl
+
+# train_data_path: rollout_data/noisy_rollouts/2nd_denoise_dataset_sigma0.004_v2/train_files_sde.pkl
+# eval_data_path: rollout_data/noisy_rollouts/2nd_denoise_dataset_sigma0.004_v2/eval_files_sde.pkl
+
+# train_data_path: rollout_data/noisy_rollouts/3rd_denoise_dataset_sigma0.004_v2/train_files_sde.pkl
+# eval_data_path: rollout_data/noisy_rollouts/3rd_denoise_dataset_sigma0.004_v2/eval_files_sde.pkl
+
+# train_data_path: rollout_data/noisy_rollouts/4th_denoise_dataset_sigma0.004/train_files_sde.pkl
+# eval_data_path: rollout_data/noisy_rollouts/4th_denoise_dataset_sigma0.004/eval_files_sde.pkl
+
+# train_data_path: rollout_data/noisy_rollouts/5th_denoise_dataset_sigma0.004/train_files_sde.pkl
+# eval_data_path: rollout_data/noisy_rollouts/5th_denoise_dataset_sigma0.004/eval_files_sde.pkl
+# Pretrain model with 100 dataset
+# train_data_path: environments/dataset/data/aligning/train_files_sde.pkl
+# eval_data_path: environments/dataset/data/aligning/eval_files_sde.pkl
+
+# Train file for second iteration
+# train_data_path: rollout_data/denoise_testing/v3/2nd_sigma0.002_denoised_offline_v2/train_files_sde.pkl
+# eval_data_path: rollout_data/denoise_testing/v3/2nd_sigma0.002_denoised_offline_v2/eval_files_sde.pkl
+
+hydra:
+  run:
+    dir: ${log_dir}/runs/${agent_name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: ${log_dir}/sweeps/${agent_name}/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.override_dirname}
+
+# insert wandb here
+wandb:
+  entity: null
+  project: d3il
+
+group: aligning_${agent_name}
+
+seed: 42
+
+# Network
+hidden_dim: 256
+num_hidden_layers: 8
+
+# transformer
+n_layer: 4
+n_head: 4
+n_embd: 72
+
+# Training
+train_batch_size: 1024
+val_batch_size: 1024
+num_workers: 4
+device: 'cuda'
+epoch: 1000
+eval_every_n_epochs: 50
+scale_data: True
+
+# Environment
+obs_dim: 20
+action_dim: 3
+max_len_data: 600 # Increased from 512 to 600 to accommodate longer sequences
+window_size: 1
+
+# Dataset
+trainset:
+  # _target_: environments.dataset.aligning_dataset_sde_4th.Aligning_Dataset
+  _target_: environments.dataset.aligning_dataset_sde_default.Aligning_Dataset
+  # _target_: environments.dataset.aligning_dataset.Aligning_Dataset
+  data_directory: ${train_data_path}
+  rp_data_directory: ${rp_data_dir} 
+  obs_dim: ${obs_dim}
+  action_dim: ${action_dim}
+  max_len_data: ${max_len_data}
+  window_size: ${window_size}
+
+valset:
+  # _target_: environments.dataset.aligning_dataset_sde_4th.Aligning_Dataset
+  _target_: environments.dataset.aligning_dataset_sde_default.Aligning_Dataset
+  # _target_: environments.dataset.aligning_dataset.Aligning_Dataset
+  data_directory: ${eval_data_path}
+  rp_data_directory: ${rp_data_dir} 
+  obs_dim: ${obs_dim}
+  action_dim: ${action_dim}
+  max_len_data: ${max_len_data}
+  window_size: ${window_size}
+
+# Simulation
+simulation:
+  # _target_: simulation.aligning_sim.Aligning_Sim
+  # _target_: simulation.aligning_sim_sde.Aligning_Sim
+  _target_: simulation.aligning_sim_noise_automated.Aligning_Sim
+  # _target_: simulation.aligning_sim_denoise.Aligning_Sim
+  # _target_: simulation.aligning_sim_denoise_v2.Aligning_Sim
+  # _target_: simulation.aligning_sim_denoise_v3.Aligning_Sim
+  seed: ${seed}
+  device: ${device}
+  render: False
+  n_cores: 1
+  n_contexts: 50
+  n_trajectories_per_context: 2

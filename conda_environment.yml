@@ -1,0 +1,47 @@
+name: d3il
+channels:
+  - pytorch
+  - conda-forge
+  - nvidia
+  - open3d-admin
+dependencies:
+  - python=3.9
+  - numpy=1.26.4
+# Core PyTorch packages
+  # - pytorch=1.13.0
+  # - torchvision=0.14.0
+  # - pytorch-cuda=11.7 
+  - mkl<=2024.0
+  - mkl-service
+# Base dependencies
+  - pybullet
+  - pyyaml
+  - scipy
+  - pinocchio
+  - matplotlib
+  - gin-config
+  - gym=0.21.0
+# Open3D and its dependencies
+  - scikit-learn
+  - addict
+  - pandas
+  - plyfile
+  - tqdm
+  # - open3d
+  - imageio
+  - pip
+  - py-opencv
+  - pip:
+    # pip packages from install.sh
+    - torch==1.13.0
+    - torchdiffeq==0.2.5
+    - torchsde==0.2.6
+    - torchvision==0.14.0
+    - einops
+    - hydra-core==1.1.1
+    - wandb[media]
+    - termcolor
+    - ipython
+    - mujoco==2.3.2
+    - mujoco-py==2.1.2.14
+    - Cython<3

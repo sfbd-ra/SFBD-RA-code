@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.ipynb_checkpoints/
+
+# outputs
+logs/
+outputs/
+multirun/
+wandb/
+rollout_data/
+Analysis/
+metrics/
+
+# datasets (contexts are tracked)
+environments/dataset/data/*/*
+!environments/dataset/data/*/*contexts*.pkl
