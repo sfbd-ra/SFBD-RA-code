@@ -1,4 +1,4 @@
-# SFBD-RA on D3IL
+# SFBD-RA
 
 Code for the simulation experiments on the D3IL benchmark (Aligning, Avoiding and Pushing tasks).
 Each iteration of the pipeline denoises the demonstrations with the current diffusion model, trains the
