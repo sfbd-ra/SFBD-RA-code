@@ -37,7 +37,6 @@ def calculate_mean_frames(directory):
                 data = pickle.load(f)
             
             # Count frames (length of position array)
-            # Adjust this based on your avoiding environment structure
             if 'robot' in data and 'c_pos' in data['robot']:
                 num_frames = len(data['robot']['c_pos'])
                 frame_counts.append(num_frames)
@@ -86,7 +85,6 @@ def main(cfg: DictConfig) -> None:
     print(f"Loading model from: {dir}")
     print(f"Data directory: {data_directory}\n")
 
-    # Verify path exists
     if not os.path.exists(dir):
         raise FileNotFoundError(f"Model directory not found: {dir}")
     
@@ -112,14 +110,10 @@ def main(cfg: DictConfig) -> None:
 
     env_sim = hydra.utils.instantiate(cfg.simulation)
     
-    # Run simulation
     successes, entropy = env_sim.test_agent(agent, iteration=iteration, human_demo=True)
 
-    # Calculate success rate
     success_rate = torch.mean(successes).item()
 
-    # Calculate mean distance (if applicable for avoiding task)
-    # You may need to adjust this based on your environment's return values
     rollout_dir = os.path.join(
         current_path,
         f"rollout_data/denoise_testing/avoiding/original_denoise_rollout_iter_{iteration}/success"
@@ -131,10 +125,6 @@ def main(cfg: DictConfig) -> None:
     
     mean_completion_time = calculate_mean_frames(rollout_dir)
 
-    # Calculate mean distance (placeholder - adjust based on your avoiding environment)
-    mean_distance = 0.0  # You may need to calculate this from the saved trajectories
-
-    # Save results
     results_dir = os.path.join(
         current_path, 
         f"Analysis/SDE/results/avoiding/GMM"
@@ -151,16 +141,13 @@ def main(cfg: DictConfig) -> None:
         f.write(f"GMM Sigma: {gmm_sigma}\n")
         f.write(f"Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
         f.write(f"\n")
-        f.write(f"Mean Distance: {mean_distance:.6f}\n")
         f.write(f"Success Rate: {success_rate:.6f}\n")
         f.write(f"Entropy: {entropy:.6f}\n")
         f.write(f"Mean Completion Time: {mean_completion_time:.2f}\n")
 
-    # Print results
     print(f"\n{'='*60}")
     print(f"RESULTS - Iteration {iteration}")
     print(f"{'='*60}")
-    print(f"Mean Distance:       {mean_distance:.6f}")
     print(f"Success Rate:        {success_rate:.6f}")
     print(f"Entropy:             {entropy:.6f}")
     print(f"Mean Completion Time: {mean_completion_time:.2f}")

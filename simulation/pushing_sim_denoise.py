@@ -193,13 +193,10 @@ class Pushing_Sim(BaseSim):
         """
         log.info('Starting offline dataset denoising (no simulation)')
         
-        # Create output directory
         os.makedirs(output_dir, exist_ok=True)
         
-        # Get all PKL files
         pkl_files = glob.glob(os.path.join(source_dir, "*.pkl"))
         
-        # Sort files
         def parse_filename(filepath):
             try:
                 basename = os.path.basename(filepath)
@@ -218,7 +215,6 @@ class Pushing_Sim(BaseSim):
         
         print(f"Found {len(pkl_files)} PKL files to denoise")
         
-        # Progress bar
         try:
             from tqdm import tqdm
             pkl_files_iter = tqdm(pkl_files, desc="Denoising files")
@@ -231,7 +227,6 @@ class Pushing_Sim(BaseSim):
         for pkl_file in pkl_files_iter:
             filename = os.path.basename(pkl_file)
             
-            # Load original PKL data
             with open(pkl_file, 'rb') as f:
                 env_data = pickle.load(f)
             
@@ -239,7 +234,6 @@ class Pushing_Sim(BaseSim):
             robot_des_pos = env_data['robot']['des_c_pos']
             actions = robot_des_pos[1:] - robot_des_pos[:-1]  # Original noisy actions
             
-            # Get number of timesteps
             n_timesteps = len(env_data['robot']['c_pos'])
             
             # Build observations for each timestep
@@ -257,26 +251,21 @@ class Pushing_Sim(BaseSim):
                 for t in range(n_timesteps)
             ])
             
-            # Initialize denoised actions array
             denoised_actions = []
             
-            # Denoise each action
             prev_action = robot_des_pos[0]  # Initial position
             fixed_z = robot_des_pos[0, 2]
             for action_idx, noisy_action in enumerate(actions):
-                # Get observation at this timestep
                 obs = dataset_obs[action_idx]
                 
                 # Concatenate previous action position with observation
                 # state = np.concatenate((prev_action, obs))
                 state = obs
-                # Prepare action for denoising
                 action_tensor = torch.from_numpy(noisy_action).float().reshape(1, -1)
                 
                 # Save y and z components (keep them unchanged)
                 y_components = action_tensor[0, 1:2].clone()
                 
-                # Denoise the action
                 denoised_action = denoiser.sde_sampler_denoise(
                     noisy_actions=action_tensor,
                     state=state,
@@ -287,31 +276,22 @@ class Pushing_Sim(BaseSim):
                 y_components_tensor = torch.tensor(y_components).to(denoised_action.device)
                 denoised_action[0, 1:2] = y_components_tensor
 
-                # Convert to numpy
                 denoised_action = denoised_action.cpu().numpy()[0]
                 
-                # Add to previous position to get absolute position
                 denoised_abs_pos = denoised_action + prev_action
                 
-                # Store denoised action
                 denoised_actions.append(denoised_abs_pos)
                 
-                # Update previous action for next iteration
                 prev_action = denoised_abs_pos
             
-            # Convert to numpy array and add initial position
             denoised_actions = np.array(denoised_actions)
             denoised_des_c_pos = np.vstack([robot_des_pos[0:1], denoised_actions])
             
-            # Create new env_data with denoised actions
             denoised_env_data = env_data.copy()
             denoised_env_data['robot'] = env_data['robot'].copy()
             denoised_env_data['robot']['des_c_pos'] = denoised_des_c_pos
             
-            # Optional: Update des_j_pos, des_j_vel, des_j_acc if needed
-            # For now, we keep them as is (they won't match exactly, but that's okay for offline denoising)
             
-            # Save denoised data
             output_path = os.path.join(output_dir, filename)
             with open(output_path, 'wb') as f:
                 pickle.dump(denoised_env_data, f)
@@ -341,13 +321,10 @@ class Pushing_Sim(BaseSim):
         """
         log.info('Starting offline dataset denoising (no simulation)')
         
-        # Create output directory
         os.makedirs(output_dir, exist_ok=True)
         
-        # Get all PKL files
         pkl_files = glob.glob(os.path.join(source_dir, "*.pkl"))
         
-        # Sort files
         def parse_filename(filepath):
             try:
                 basename = os.path.basename(filepath)
@@ -366,7 +343,6 @@ class Pushing_Sim(BaseSim):
         
         print(f"Found {len(pkl_files)} PKL files to denoise")
         
-        # Progress bar
         try:
             from tqdm import tqdm
             pkl_files_iter = tqdm(pkl_files, desc="Denoising files")
@@ -379,7 +355,6 @@ class Pushing_Sim(BaseSim):
         for pkl_file in pkl_files_iter:
             filename = os.path.basename(pkl_file)
             
-            # Load original PKL data
             with open(pkl_file, 'rb') as f:
                 env_data = pickle.load(f)
             
@@ -387,7 +362,6 @@ class Pushing_Sim(BaseSim):
             robot_des_pos = env_data['robot']['des_c_pos'][:, :2]
             actions = robot_des_pos[1:] - robot_des_pos[:-1]  # Original noisy actions
             
-            # Get number of timesteps
             n_timesteps = len(env_data['robot']['c_pos'])
             
             # Build observations for each timestep
@@ -428,13 +402,11 @@ class Pushing_Sim(BaseSim):
             prev_action = robot_des_pos[0]  # Initial position
 
             for denoised_action in denoised_batch:
-                # Add to previous position
                 denoised_abs_pos = denoised_action + prev_action
 
                 denoised_actions.append(denoised_abs_pos)
                 prev_action = denoised_abs_pos
 
-            # Convert to numpy array and add initial position
             denoised_actions = np.array(denoised_actions)
 
             denoised_des_c_pos_2d = np.vstack([robot_des_pos[0:1], denoised_actions])  # Shape: (T, 2)
@@ -442,15 +414,11 @@ class Pushing_Sim(BaseSim):
             original_z = env_data['robot']['des_c_pos'][:, 2:3]  # Shape: (T, 1)
             denoised_des_c_pos = np.hstack([denoised_des_c_pos_2d, original_z])  # Shape: (T, 3)
             
-            # Create new env_data with denoised actions
             denoised_env_data = env_data.copy()
             denoised_env_data['robot'] = env_data['robot'].copy()
             denoised_env_data['robot']['des_c_pos'] = denoised_des_c_pos
             
-            # Optional: Update des_j_pos, des_j_vel, des_j_acc if needed
-            # For now, we keep them as is (they won't match exactly, but that's okay for offline denoising)
             
-            # Save denoised data
             output_path = os.path.join(output_dir, filename)
             with open(output_path, 'wb') as f:
                 pickle.dump(denoised_env_data, f)
@@ -485,7 +453,6 @@ class Pushing_Sim(BaseSim):
         print(f"Source directory: {source_dir}")
         print(f"Output directory: {output_dir}")
         print(f"Denoising with sigma: {gmm_sigma}")
-        # Verify source exists
         if not os.path.exists(source_dir):
             raise FileNotFoundError(f"Source directory not found: {source_dir}")
         

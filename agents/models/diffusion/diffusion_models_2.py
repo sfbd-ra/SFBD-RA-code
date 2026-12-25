@@ -112,7 +112,7 @@ class DiffusionMLPNetwork(nn.Module):
             # x = einops.rearrange(x, 'batch dim-> batch 1 dim')
             t_emb = einops.rearrange(t_emb, 'batch dim-> batch 1 dim')
 
-            # ADD THIS: Expand t_emb to match sequence length (used for pushing task) - remove for aligning
+            # Expand t_emb to match the sequence length
             seq_len = state.shape[1]
             t_emb = t_emb.repeat(1, seq_len, 1)  # (B, 1, D) -> (B, seq_len, D)
 

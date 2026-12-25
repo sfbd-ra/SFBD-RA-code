@@ -86,7 +86,6 @@ def main(cfg: DictConfig):
     print(f"Train data path: {train_data_path}")
     print(f"Eval data path: {eval_data_path}\n")
     print(f"Data directory: {rp_data_dir}\n")
-    # Check if denoiser directory exists
     if not os.path.exists(denoiser_dir):
         raise FileNotFoundError(f"Denoiser directory not found: {denoiser_dir}")
     
@@ -109,7 +108,7 @@ def main(cfg: DictConfig):
         sigma=sigma, 
         iteration=iteration, 
         gmm_sigma=gmm_sigma,
-        # optional subset of the noisy dataset; override from the command line with +noisy_subset=outside722
+        # optional subset of the noisy dataset, e.g. +noisy_subset=<name>
         noisy_subset=cfg.get('noisy_subset')
     )
     # env_sim.denoising_3D(denoiser, sigma_x=SIGMA_X, sigma_y=SIGMA_Y, sigma_z=SIGMA_Z)

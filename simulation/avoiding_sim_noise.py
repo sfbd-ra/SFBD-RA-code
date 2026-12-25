@@ -205,7 +205,6 @@ class Avoiding_Sim(BaseSim):
             
             logger.save(custom_filename)
 
-            # Store results
             c_pos = torch.tensor(np.array(c_pos))[:, :2]
             max_steps = robot_c_pos.shape[1]
             steps = min(c_pos.shape[0], max_steps)

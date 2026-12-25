@@ -71,8 +71,6 @@ def main(cfg: DictConfig):
     cfg.data_directory = data_directory
 
     print(f"Denoiser model path: {denoiser_dir}")
-    # print(f"Data directory: {bp_data_dir}\n")
-    # Check if denoiser directory exists
     if not os.path.exists(denoiser_dir):
         raise FileNotFoundError(f"Denoiser directory not found: {denoiser_dir}")
     

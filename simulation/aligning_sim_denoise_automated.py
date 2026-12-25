@@ -154,11 +154,7 @@ class Aligning_Sim(BaseSim):
 
                         robot_pos, bp_image, inhand_image = obs
 
-                        # cv2.imshow('0', bp_image)
-                        # cv2.waitKey(1)
                         #
-                        # cv2.imshow('1', inhand_image)
-                        # cv2.waitKey(1)
 
                         bp_image = bp_image.transpose((2, 0, 1)) / 255.
                         inhand_image = inhand_image.transpose((2, 0, 1)) / 255.
@@ -172,22 +168,17 @@ class Aligning_Sim(BaseSim):
                         obs = np.concatenate((pred_action[:3], obs))
                         # Generating action using the noisy generator - Equivalent to noisy images dataset
                         pred_action = generator.predict(obs)
-                        yz_components = pred_action[0, 1:3].copy()  # Properly extract both y AND z
-                        # print(f"action before denoising: {pred_action}")
+                        yz_components = pred_action[0, 1:3].copy()
                         # Denoising previous action using the denoiser model
                         pred_action = denoiser.sde_sampler_denoise(noisy_actions=pred_action, state=obs).cpu() 
                         yz_components_tensor = torch.tensor(yz_components).to(pred_action.device)
                         pred_action[0, 1:3] = yz_components_tensor
-                        # print(f"action after denoising (x only, y/z preserved): {pred_action}")
                         pred_action = pred_action[0] + obs[:3]
 
 
                         pred_action = np.concatenate((pred_action, [0, 1, 0, 0]), axis=0)
-                        # print(f'Location of the robot: {obs[:3]}')
                         obs, reward, done, info = env.step(pred_action)
                         _run_mean_distances.append(info['mean_distance'])
-                        # Debug what's available directly
-                        # print("Robot dir:", [method for method in dir(env.robot) if not method.startswith('_') and not callable(getattr(env.robot, method))])
                         
                         # Store robot state data in the robot_logger with correct attribute names
                         attr_mapping = {
@@ -258,17 +249,6 @@ class Aligning_Sim(BaseSim):
                         if not hasattr(env.robot.robot_logger, attr_name):
                             setattr(env.robot.robot_logger, attr_name, [])
 
-                    # if hasattr(env, 'cam_dict'):
-                    #     for cam_name, cam in env.cam_dict.items():
-                    #         if hasattr(cam, 'color_image') and len(cam.color_image) > 0:
-                    #             # Print a hash of the first image to check if it's changing between runs
-                    #             image_hash = hash(cam.color_image[0].tobytes())
-                    #             print(f"Context {context}, Traj {i}: {cam_name} image hash: {image_hash}")
-                                
-                    #             # Save a debug image with context/trajectory in filename to compare visually
-                    #             os.makedirs(debug_dir, exist_ok=True)
-                    #             debug_img = os.path.join(debug_dir, f"debug_ctx{context}_traj{i}_{cam_name}.jpg")
-                    #             cv2.imwrite(debug_img, cv2.cvtColor(cam.color_image[0], cv2.COLOR_RGB2BGR))
                     logger.save(custom_filename)
                     
                 mode_encoding[context, i] = torch.tensor(info['mode'])
@@ -376,13 +356,10 @@ class Aligning_Sim(BaseSim):
         """
         log.info('Starting offline dataset denoising (no simulation)')
         
-        # Create output directory
         os.makedirs(output_dir, exist_ok=True)
         
-        # Get all PKL files
         pkl_files = glob.glob(os.path.join(source_dir, "*.pkl"))
         
-        # Sort files
         def parse_filename(filepath):
             try:
                 basename = os.path.basename(filepath)
@@ -401,7 +378,6 @@ class Aligning_Sim(BaseSim):
         
         print(f"Found {len(pkl_files)} PKL files to denoise")
         
-        # Progress bar
         try:
             from tqdm import tqdm
             pkl_files_iter = tqdm(pkl_files, desc="Denoising files")
@@ -414,7 +390,6 @@ class Aligning_Sim(BaseSim):
         for pkl_file in pkl_files_iter:
             filename = os.path.basename(pkl_file)
             
-            # Load original PKL data
             with open(pkl_file, 'rb') as f:
                 env_data = pickle.load(f)
             
@@ -422,7 +397,6 @@ class Aligning_Sim(BaseSim):
             robot_des_pos = env_data['robot']['des_c_pos']
             actions = robot_des_pos[1:] - robot_des_pos[:-1]  # Original noisy actions
             
-            # Get number of timesteps
             n_timesteps = len(env_data['robot']['c_pos'])
             
             # Build observations for each timestep
@@ -440,7 +414,7 @@ class Aligning_Sim(BaseSim):
             
             # Denoise all actions of the trajectory in one batched call. Each action is denoised from its own
             # recorded observation and noisy action (the steps do not depend on each other), so this gives the
-            # same result as denoising them one by one (checked: max difference ~1e-7 m), ~150x faster.
+            # same result as denoising them one by one, but faster.
             action_tensor = torch.from_numpy(actions).float()
             states = dataset_obs[:len(actions)]
             denoised = denoiser.sde_sampler_denoise(
@@ -456,15 +430,11 @@ class Aligning_Sim(BaseSim):
             denoised_actions = robot_des_pos[0] + np.cumsum(denoised, axis=0)
             denoised_des_c_pos = np.vstack([robot_des_pos[0:1], denoised_actions])
             
-            # Create new env_data with denoised actions
             denoised_env_data = env_data.copy()
             denoised_env_data['robot'] = env_data['robot'].copy()
             denoised_env_data['robot']['des_c_pos'] = denoised_des_c_pos
             
-            # Optional: Update des_j_pos, des_j_vel, des_j_acc if needed
-            # For now, we keep them as is (they won't match exactly, but that's okay for offline denoising)
             
-            # Save denoised data
             output_path = os.path.join(output_dir, filename)
             with open(output_path, 'wb') as f:
                 pickle.dump(denoised_env_data, f)
@@ -492,13 +462,10 @@ class Aligning_Sim(BaseSim):
         """
         log.info('Starting offline dataset denoising (no simulation)')
         
-        # Create output directory
         os.makedirs(output_dir, exist_ok=True)
         
-        # Get all PKL files
         pkl_files = glob.glob(os.path.join(source_dir, "*.pkl"))
         
-        # Sort files
         def parse_filename(filepath):
             try:
                 basename = os.path.basename(filepath)
@@ -517,7 +484,6 @@ class Aligning_Sim(BaseSim):
         
         print(f"Found {len(pkl_files)} PKL files to denoise")
         
-        # Progress bar
         try:
             from tqdm import tqdm
             pkl_files_iter = tqdm(pkl_files, desc="Denoising files")
@@ -530,7 +496,6 @@ class Aligning_Sim(BaseSim):
         for pkl_file in pkl_files_iter:
             filename = os.path.basename(pkl_file)
             
-            # Load original PKL data
             with open(pkl_file, 'rb') as f:
                 env_data = pickle.load(f)
             
@@ -538,7 +503,6 @@ class Aligning_Sim(BaseSim):
             robot_des_pos = env_data['robot']['des_c_pos']
             actions = robot_des_pos[1:] - robot_des_pos[:-1]  # Original noisy actions
             
-            # Get number of timesteps
             n_timesteps = len(env_data['robot']['c_pos'])
             
             # Build observations for each timestep
@@ -554,10 +518,8 @@ class Aligning_Sim(BaseSim):
                 for t in range(n_timesteps)
             ])
             
-            # Initialize denoised actions array
             denoised_actions = []
             
-            # Denoise each action
             prev_action = robot_des_pos[0]  # Initial position
             
             # Denoising all axes
@@ -580,37 +542,21 @@ class Aligning_Sim(BaseSim):
                     # Keep only this axis's denoised value
                     denoised_action[0, axis_idx] = temp_denoised[0, axis_idx]
                 
-                # Print every 50 actions to track denoising progress
-                # if action_idx % 50 == 0:
-                #     print(f"\nFile: {filename}, Action {action_idx}")
-                #     print(f"  Noisy:    [{action_tensor[0,0].item():+.10f}, {action_tensor[0,1].item():+.10f}, {action_tensor[0,2].item():+.10f}]")
-                #     print(f"  Denoised: [{denoised_action[0,0].item():+.10f}, {denoised_action[0,1].item():+.10f}, {denoised_action[0,2].item():+.10f}]")
-                #     print(f"  Change:   [{denoised_action[0,0].item()-action_tensor[0,0].item():+.10f}, "
-                #         f"{denoised_action[0,1].item()-action_tensor[0,1].item():+.10f}, "
-                #         f"{denoised_action[0,2].item()-action_tensor[0,2].item():+.10f}]")
-
-                # Convert to numpy
                 denoised_action = denoised_action.cpu().numpy()[0]
                 
-                # Add to previous position
                 denoised_abs_pos = denoised_action + prev_action
                 
                 denoised_actions.append(denoised_abs_pos)
                 prev_action = denoised_abs_pos
             
-            # Convert to numpy array and add initial position
             denoised_actions = np.array(denoised_actions)
             denoised_des_c_pos = np.vstack([robot_des_pos[0:1], denoised_actions])
             
-            # Create new env_data with denoised actions
             denoised_env_data = env_data.copy()
             denoised_env_data['robot'] = env_data['robot'].copy()
             denoised_env_data['robot']['des_c_pos'] = denoised_des_c_pos
             
-            # Optional: Update des_j_pos, des_j_vel, des_j_acc if needed
-            # For now, we keep them as is (they won't match exactly, but that's okay for offline denoising)
             
-            # Save denoised data
             output_path = os.path.join(output_dir, filename)
             with open(output_path, 'wb') as f:
                 pickle.dump(denoised_env_data, f)
@@ -646,7 +592,6 @@ class Aligning_Sim(BaseSim):
         print(f"Source directory: {source_dir}")
         print(f"Output directory: {output_dir}")
         print(f"Denoising with sigma: {gmm_sigma}")
-        # Verify source exists
         if not os.path.exists(source_dir):
             raise FileNotFoundError(f"Source directory not found: {source_dir}")
         

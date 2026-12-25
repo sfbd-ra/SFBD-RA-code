@@ -27,14 +27,12 @@ def set_seed_everywhere(seed):
     np.random.seed(seed)
     random.seed(seed)
 
-# Add this function at the top of your file
 def inspect_sde_model(agent, title="SDE Model Parameters"):
     """Print detailed information about SDE diffusion model parameters"""
     print(f"\n{'=' * 50}")
     print(f"  {title}")
     print(f"{'=' * 50}")
     
-    # Basic agent parameters
     print(f"Agent type: {type(agent).__name__}")
     print(f"Device: {agent.device}")
     
@@ -64,7 +62,6 @@ def inspect_sde_model(agent, title="SDE Model Parameters"):
                 value = getattr(model, param)
                 print(f"  model.{param}: {value}")
         
-        # Check internal components
         if hasattr(model, 'map_noise'):
             print(f"  Noise embedding: {type(model.map_noise).__name__}")
         
@@ -114,7 +111,6 @@ def copy_to_pretrained(source, target):
     
     os.makedirs(target, exist_ok=True)
     
-    # Clear target directory
     for item in os.listdir(target):
         path = os.path.join(target, item)
         if os.path.isfile(path):
@@ -122,7 +118,6 @@ def copy_to_pretrained(source, target):
         elif os.path.isdir(path):
             shutil.rmtree(path)
     
-    # Copy all files
     for item in os.listdir(source):
         s = os.path.join(source, item)
         t = os.path.join(target, item)
@@ -193,7 +188,6 @@ def main(cfg: DictConfig) -> None:
     print(f"Training data path: {train_data_path}")
     print(f"Eval data path: {eval_data_path}\n")
 
-    # Verify paths exist
     if not os.path.exists(pretrained_dir):
         raise FileNotFoundError(f"Model not found: {pretrained_dir}")
     if not os.path.exists(os.path.join(current_path, train_data_path)):
@@ -224,7 +218,6 @@ def main(cfg: DictConfig) -> None:
             print(f"{name}: shape={param.shape}, mean={param.data.mean().item():.6f}, std={param.data.std().item():.6f}")
         print("=" * (len(title) + 14))
     
-    # Print initial model parameters
     print_param_stats(agent.model, "INITIAL Model Parameters")
 
     agent.load_pretrained_model(pretrained_dir, sv_name=agent.eval_model_name)

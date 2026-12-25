@@ -119,7 +119,6 @@ def main(cfg: DictConfig) -> None:
     print(f"Eval data: {eval_data_path}")
     print(f"Data directory: {bp_data_dir}\n")
 
-    # Verify path exists
     if not os.path.exists(dir):
         raise FileNotFoundError(f"Model directory not found: {dir}")
     
@@ -161,7 +160,6 @@ def main(cfg: DictConfig) -> None:
     
     mean_completion_time = calculate_mean_frames(rollout_dir)
 
-    # Handle None case
     if mean_completion_time is None:
         print("WARNING:  Warning: No successful rollouts found, using 0 for completion time")
         mean_completion_time = 0.0

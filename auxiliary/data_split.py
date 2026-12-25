@@ -75,7 +75,6 @@ def split_dataset_from_txt(data_dir, txt_file, train_ratio=0.9, max_files=100):
     train_files = pkl_files[:split_idx]
     eval_files = pkl_files[split_idx:]
     
-    # Save file lists
     with open(os.path.join(data_dir, 'train_files_sde.pkl'), 'wb') as f:
         pickle.dump(train_files, f)
     with open(os.path.join(data_dir, 'eval_files_sde.pkl'), 'wb') as f:
@@ -87,7 +86,6 @@ def split_dataset_from_txt(data_dir, txt_file, train_ratio=0.9, max_files=100):
     print(f"  Eval files: {len(eval_files)} ({len(eval_files)/len(pkl_files)*100:.1f}%)")
     print(f"  Saved to: {data_dir}")
     
-    # Print file names chosen
     print(f"\nTrain files ({len(train_files)}):")
     for i, fname in enumerate(train_files, 1):
         print(f"  {i:3d}. {fname}")

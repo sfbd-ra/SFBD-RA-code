@@ -96,11 +96,7 @@ class Aligning_Sim(BaseSim):
 
                         robot_pos, bp_image, inhand_image = obs
 
-                        # cv2.imshow('0', bp_image)
-                        # cv2.waitKey(1)
                         #
-                        # cv2.imshow('1', inhand_image)
-                        # cv2.waitKey(1)
 
                         bp_image = bp_image.transpose((2, 0, 1)) / 255.
                         inhand_image = inhand_image.transpose((2, 0, 1)) / 255.

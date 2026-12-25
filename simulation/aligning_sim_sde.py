@@ -72,8 +72,6 @@ class Aligning_Sim(BaseSim):
         # random.seed(pid)
         # torch.manual_seed(pid)
         # np.random.seed(pid)
-        # print("Using seed:", self.seed)
-        # print("Using pid:", pid)
         # my_seed = int(time.time()) % 100000
         # my_seed = 45
         my_seed = 45 + (iteration if iteration is not None else 0)
@@ -172,11 +170,7 @@ class Aligning_Sim(BaseSim):
 
                         robot_pos, bp_image, inhand_image = obs
 
-                        # cv2.imshow('0', bp_image)
-                        # cv2.waitKey(1)
                         #
-                        # cv2.imshow('1', inhand_image)
-                        # cv2.waitKey(1)
 
                         bp_image = bp_image.transpose((2, 0, 1)) / 255.
                         inhand_image = inhand_image.transpose((2, 0, 1)) / 255.
@@ -265,17 +259,6 @@ class Aligning_Sim(BaseSim):
                         if not hasattr(env.robot.robot_logger, attr_name):
                             setattr(env.robot.robot_logger, attr_name, [])
 
-                    # if hasattr(env, 'cam_dict'):
-                    #     for cam_name, cam in env.cam_dict.items():
-                    #         if hasattr(cam, 'color_image') and len(cam.color_image) > 0:
-                    #             # Print a hash of the first image to check if it's changing between runs
-                    #             image_hash = hash(cam.color_image[0].tobytes())
-                    #             print(f"Context {context}, Traj {i}: {cam_name} image hash: {image_hash}")
-                            
-                    #             # Save a debug image with context/trajectory in filename to compare visually
-                    #             os.makedirs(debug_dir, exist_ok=True)
-                    #             debug_img = os.path.join(debug_dir, f"debug_ctx{context}_traj{i}_{cam_name}.jpg")
-                    #             cv2.imwrite(debug_img, cv2.cvtColor(cam.color_image[0], cv2.COLOR_RGB2BGR))
                     logger.save(custom_filename)
                     
                 mode_encoding[context, i] = torch.tensor(info['mode'])
@@ -293,10 +276,8 @@ class Aligning_Sim(BaseSim):
         return pred_action
     
     def add_noise_to_action_SDE_v2(self, pred_action, fixed_sigma, rng):
-        # Make a copy to avoid modifying the original
         action_copy = pred_action.copy()
         
-        # Extract the action array
         action = action_copy[0]
         
         # Create noise vector (same shape as action)
@@ -304,11 +285,9 @@ class Aligning_Sim(BaseSim):
         
         # Add noise ONLY to x-axis (first dimension)
         noise[0] = rng.normal(0, fixed_sigma)
-        # print(f"Generated noise: {noise[0]}")
         # Add noise directly to the original action
         noisy_action = action + noise
         
-        # Return with the original shape
         return noisy_action.reshape(1, 3)
     
     ################################

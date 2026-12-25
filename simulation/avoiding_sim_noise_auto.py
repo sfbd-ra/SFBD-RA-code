@@ -9,7 +9,7 @@ import torch
 import wandb
 from numpy.random import Generator, PCG64
 from simulation.base_sim import BaseSim
-from environments.d3il.gamepad_control.logger.logger import Logger as data_logger  # Add this
+from environments.d3il.gamepad_control.logger.logger import Logger as data_logger
 D3IL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repository root
 
 log = logging.getLogger(__name__)
@@ -205,7 +205,6 @@ class Avoiding_Sim(BaseSim):
             
             logger.save(custom_filename)
 
-            # Store results
             c_pos = torch.tensor(np.array(c_pos))[:, :2]
             max_steps = robot_c_pos.shape[1]
             steps = min(c_pos.shape[0], max_steps)

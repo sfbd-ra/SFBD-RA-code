@@ -26,14 +26,12 @@ def set_seed_everywhere(seed):
     np.random.seed(seed)
     random.seed(seed)
 
-# Add this function at the top of your file
 def inspect_sde_model(agent, title="SDE Model Parameters"):
     """Print detailed information about SDE diffusion model parameters"""
     print(f"\n{'=' * 50}")
     print(f"  {title}")
     print(f"{'=' * 50}")
     
-    # Basic agent parameters
     print(f"Agent type: {type(agent).__name__}")
     print(f"Device: {agent.device}")
     
@@ -63,7 +61,6 @@ def inspect_sde_model(agent, title="SDE Model Parameters"):
                 value = getattr(model, param)
                 print(f"  model.{param}: {value}")
         
-        # Check internal components
         if hasattr(model, 'map_noise'):
             print(f"  Noise embedding: {type(model.map_noise).__name__}")
         

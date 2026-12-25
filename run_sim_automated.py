@@ -102,7 +102,6 @@ def main(cfg: DictConfig) -> None:
     print(f"Eval data: {eval_data_path}")
     print(f"Data directory: {rp_data_dir}\n")
 
-    # Verify path exists
     if not os.path.exists(dir):
         raise FileNotFoundError(f"Model directory not found: {dir}")
     

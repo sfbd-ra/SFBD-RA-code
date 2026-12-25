@@ -25,7 +25,6 @@ def main():
     parser.add_argument('--start', type=int, default=1, help="Iteration number to start from (within batch)")
     args = parser.parse_args()
 
-    # Overall pipeline start
     print(f"\n{'#'*60}")
     print(f"MASTER PIPELINE: {args.batches} batches x {args.iterations} iterations")
     print(f"{'#'*60}")
@@ -36,11 +35,9 @@ def main():
         f"Analysis/SDE/results/pushing/GMM"
     )
 
-    # Loop through batches
     for batch_num in range(1, args.batches + 1):
         print(f"\n{'#'*60}\nBATCH {batch_num}/{args.batches}\n{'#'*60}\n")
         
-        # Loop through iterations within batch
         for i in range(args.start, args.iterations + 1):
             print(f"\n{'#'*60}\nITERATION {i}\n{'#'*60}")
 

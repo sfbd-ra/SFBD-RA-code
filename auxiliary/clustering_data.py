@@ -50,7 +50,6 @@ def calculate_metrics(data):
     carte_curv = numerator / (denominator + 1e-8)  # Avoid division by zero
     carte_curv = np.sum(carte_curv)
 
-    # Aggregate metrics
     metrics = {
         'carte_jerk': carte_jerk,
         'carte_path': path_length,
@@ -71,7 +70,6 @@ def load_dataset_with_names(directory):
     """
     dataset_list = []
     
-    # Get all .pkl files
     pkl_files = sorted([f for f in os.listdir(directory) if f.endswith('.pkl')])
     print(f"Found {len(pkl_files)} pickle files in {directory}\n")
     
@@ -90,7 +88,6 @@ def load_dataset_with_names(directory):
             
             metrics = calculate_metrics(data)
 
-            # Create entry
             entry = {
                 'name': env_name,
                 'metrics': metrics,
@@ -109,9 +106,7 @@ def load_dataset_with_names(directory):
 
 
 if __name__ == "__main__":
-    # Example usage
     directory = f"{D3IL_ROOT}/environments/dataset/data/aligning/all_data/state"
-    # Load dataset
     dataset_list = load_dataset_with_names(directory)
     
     X = np.array([
@@ -175,17 +170,14 @@ if __name__ == "__main__":
     print(f"   Cluster 0: {cluster_0_avg_path:.3f}")
     print(f"   Cluster 1: {cluster_1_avg_path:.3f}")
 
-    # After line 167, add this simple check:
 
     print(f"\n{'='*70}")
     print(f"CHECKING Z-SCORES")
     print(f"{'='*70}")
 
-    # Get indices for each cluster
     cluster_0_idx = np.where(y_cluster == 0)[0]
     cluster_1_idx = np.where(y_cluster == 1)[0]
 
-    # Print first 5 from Cluster 0
     print(f"\nCLUSTER 0 (first 5 trajectories):")
     print(f"{'Name':<20} {'Jerk_Z':>10} {'Path_Z':>10} {'Curv_Z':>10}")
     print("-" * 55)
@@ -193,7 +185,6 @@ if __name__ == "__main__":
         name = dataset_list[idx]['name']
         print(f"{name:<20} {X_scaled[idx, 0]:>10.3f} {X_scaled[idx, 1]:>10.3f} {X_scaled[idx, 2]:>10.3f}")
 
-    # Print first 5 from Cluster 1
     print(f"\nCLUSTER 1 (first 5 trajectories):")
     print(f"{'Name':<20} {'Jerk_Z':>10} {'Path_Z':>10} {'Curv_Z':>10}")
     print("-" * 55)
@@ -201,7 +192,6 @@ if __name__ == "__main__":
         name = dataset_list[idx]['name']
         print(f"{name:<20} {X_scaled[idx, 0]:>10.3f} {X_scaled[idx, 1]:>10.3f} {X_scaled[idx, 2]:>10.3f}")
 
-    # Print cluster means
     print(f"\nCluster Means:")
     print(f"Cluster 0: Jerk={X_scaled[cluster_0_idx, 0].mean():.3f}, Path={X_scaled[cluster_0_idx, 1].mean():.3f}, Curv={X_scaled[cluster_0_idx, 2].mean():.3f}")
     print(f"Cluster 1: Jerk={X_scaled[cluster_1_idx, 0].mean():.3f}, Path={X_scaled[cluster_1_idx, 1].mean():.3f}, Curv={X_scaled[cluster_1_idx, 2].mean():.3f}")
@@ -211,7 +201,6 @@ if __name__ == "__main__":
     cluster_0_path = os.path.join(output_dir, 'cluster_0_files.txt')
     cluster_1_path = os.path.join(output_dir, 'cluster_1_files.txt')
 
-    # Save to text files
     with open(cluster_0_path, 'w') as f:
         for filename in cluster_0_files:
             f.write(f"{filename}\n")
@@ -225,18 +214,16 @@ if __name__ == "__main__":
     print(f"  - {cluster_1_path}")
 
     plt.figure(figsize=(8, 6))
-    sns.countplot(x=y_cluster)  # Add x= 
+    sns.countplot(x=y_cluster)
     plt.title('Cluster Distribution')
     plt.xlabel('Cluster')
     plt.ylabel('Count')
     plt.show()
 
-    # Extract z-scores for all metrics
     carte_jerk_zscore = X_scaled[:, 0]
     carte_path_zscore = X_scaled[:, 1]
     carte_curv_zscore = X_scaled[:, 2]
 
-    # Separate by cluster
     cluster_0_jerk = carte_jerk_zscore[y_cluster == 0]
     cluster_1_jerk = carte_jerk_zscore[y_cluster == 1]
 
@@ -246,22 +233,18 @@ if __name__ == "__main__":
     cluster_0_curv = carte_curv_zscore[y_cluster == 0]
     cluster_1_curv = carte_curv_zscore[y_cluster == 1]
 
-    # Create figure with box plots only
     fig, axes = plt.subplots(1, 3, figsize=(15, 5))
 
-    # Carte Jerk
     axes[0].boxplot([cluster_0_jerk, cluster_1_jerk], labels=['Cluster 0', 'Cluster 1'])
     axes[0].set_ylabel('Z-score')
     axes[0].set_title('Carte Jerk')
     axes[0].grid(True, alpha=0.3)
 
-    # Carte Path
     axes[1].boxplot([cluster_0_path, cluster_1_path], labels=['Cluster 0', 'Cluster 1'])
     axes[1].set_ylabel('Z-score')
     axes[1].set_title('Carte Path')
     axes[1].grid(True, alpha=0.3)
 
-    # Carte Curvature
     axes[2].boxplot([cluster_0_curv, cluster_1_curv], labels=['Cluster 0', 'Cluster 1'])
     axes[2].set_ylabel('Z-score')
     axes[2].set_title('Carte Curvature')

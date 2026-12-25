@@ -238,7 +238,6 @@ class DiffusionSDE(BaseAgent):
                 (sigma_min**(1/self.rho) - sigma_max**(1/self.rho)))**self.rho
         t_steps = torch.cat([self.model.round_sigma(t_steps), torch.zeros_like(t_steps[:1])]) # t_N = 0
 
-        # Prepare inputs
         x_next = latents.to(torch.float64) * t_steps[0]
         # Main sampling loop
         for i, (t_cur, t_next) in enumerate(zip(t_steps[:-1], t_steps[1:])):
@@ -280,8 +279,6 @@ class DiffusionSDE(BaseAgent):
         axis: with "std", use the std of this action axis only (per-axis denoising);
             None averages sigma / std over all axes.
         """
-        # print(f"base_sigma is:{base_sigma}")
-        # print("sigma_min and sigma_max in sde_sampler_denoise are:", sigma_min, sigma_max)
         min_action = self.model.min_action if min_action is None else min_action
         max_action = self.model.max_action if max_action is None else max_action
         """SDE-based sampling method adapted from EDM sampler"""
@@ -296,8 +293,6 @@ class DiffusionSDE(BaseAgent):
 
         if state is not None and len(state.shape) == 1:
             state = state.unsqueeze(0)
-        # print(f"base_sigma inside sde_sampler_denoise: {base_sigma}")
-        # print(f"noisy action when inside denoise loop: {noisy_actions.cpu().numpy()}")
         # Scale the inputs - Need to check if it's necessary
         state = self.scaler.scale_input(state)  # Scale state
         noisy_actions = self.scaler.scale_output(noisy_actions)  # Scale actions  
@@ -318,8 +313,6 @@ class DiffusionSDE(BaseAgent):
             base_sigma = base_sigma_scaled
         else:
             raise ValueError(f"sigma_scaling must be 'legacy' or 'std', got {sigma_scaling!r}")
-        # print(f"Scaled base_sigma inside sde_sampler_denoise: {base_sigma}")
-        # Retrieve current device
         device = next(self.model.parameters()).device
 
         sigma_min = max(sigma_min, self.model.sigma_min)
@@ -334,7 +327,6 @@ class DiffusionSDE(BaseAgent):
         i = torch.nonzero(t_steps >= base_sigma, as_tuple=False).max().item()    
         t_steps = t_steps[i:]
         t_steps[0] = base_sigma
-        # print(f"base_sigma: {base_sigma}, starting index: {i}, adjusted t_steps: {t_steps}")
         
         num_steps = len(t_steps) - 1
     
@@ -367,14 +359,12 @@ class DiffusionSDE(BaseAgent):
 
     @torch.no_grad()
     def predict(self, state: np.ndarray, goal: Optional[np.ndarray] = None, extra_args=None) -> np.ndarray:
-        # Prepare inputs
         state = torch.from_numpy(state).float().to(self.device).unsqueeze(0)
         state = self.scaler.scale_input(state)
         
         if goal is not None:
             goal = self.scaler.scale_input(goal)
         
-        # Use EMA model
         if self.use_ema:
             self.ema_helper.store(self.model.parameters())
             self.ema_helper.copy_to(self.model.parameters())
@@ -396,26 +386,20 @@ class DiffusionSDE(BaseAgent):
             self.ema_helper.restore(self.model.parameters())
         
         # Scale back to original range
-        # print('Model predicted action before scaling:', model_pred.cpu().numpy())
         model_pred = self.scaler.inverse_scale_output(model_pred)
         # test_scale = self.scaler.scale_output(model_pred)
-        # print('Model predicted action after scaling back:', test_scale.cpu().numpy())
-        # print(f"Model predicted action after scaling back: {model_pred.cpu().numpy()}")
         if len(model_pred.size()) == 3:
             model_pred = model_pred[0]
-        # print(f"Predicted action: {model_pred.cpu().numpy()}")
         return model_pred.cpu().numpy()
         
     @torch.no_grad()
     def predict_with_noise(self, state: np.ndarray, fixed_sigma: float, rng, goal: Optional[np.ndarray] = None, extra_args=None) -> np.ndarray:
-        # Prepare inputs
         state = torch.from_numpy(state).float().to(self.device).unsqueeze(0)
         state = self.scaler.scale_input(state)
         
         if goal is not None:
             goal = self.scaler.scale_input(goal)
         
-        # Use EMA model
         if self.use_ema:
             self.ema_helper.store(self.model.parameters())
             self.ema_helper.copy_to(self.model.parameters())
@@ -436,34 +420,26 @@ class DiffusionSDE(BaseAgent):
         if self.use_ema:
             self.ema_helper.restore(self.model.parameters())
             
-        # print(f"rng is: {rng}")
-        # print(f"fixed_sigma is: {fixed_sigma}")
-        # print(f"Model predicted action before noise addition: {model_pred.cpu().numpy()}")
         model_pred_numpy = self.add_noise_to_action_SDE_v2(model_pred, fixed_sigma, rng)
         
 
         # Convert back to tensor for scaling
         model_pred = torch.from_numpy(model_pred_numpy).float().to(self.device)
-        # print(f"Model predicted action before scaling: {model_pred.cpu().numpy()}")
         # Scale back to original range
         model_pred = self.scaler.inverse_scale_output(model_pred)
-        # print(f"Model predicted action after scaling back: {model_pred.cpu().numpy()}")
         if len(model_pred.size()) == 3:
             model_pred = model_pred[0]
-        # print(f"Predicted action: {model_pred.cpu().numpy()}")
         return model_pred.cpu().numpy()
     
 
     @torch.no_grad()
     def predict_with_denoise(self, state: np.ndarray, denoiser, fixed_sigma: float, goal: Optional[np.ndarray] = None, extra_args=None) -> np.ndarray:
-        # Prepare inputs
         state = torch.from_numpy(state).float().to(self.device).unsqueeze(0)
         state = self.scaler.scale_input(state)
         
         if goal is not None:
             goal = self.scaler.scale_input(goal)
         
-        # Use EMA model
         if self.use_ema:
             self.ema_helper.store(self.model.parameters())
             self.ema_helper.copy_to(self.model.parameters())
@@ -479,7 +455,6 @@ class DiffusionSDE(BaseAgent):
             min_action=self.model.min_action,
             max_action=self.model.max_action,
         )
-        # print(f"model_pred before denoising: {model_pred.cpu().numpy()}")
         # Restore original model if using EMA
         if self.use_ema:
             self.ema_helper.restore(self.model.parameters())
@@ -494,20 +469,15 @@ class DiffusionSDE(BaseAgent):
         )
         denoised_pred[0, 1:3] = yz_component
 
-        # print(f"model_pred after denoising: {denoised_pred.cpu().numpy()}")
         # Scale back to original range
         model_pred = self.scaler.inverse_scale_output(model_pred)
         denoised_pred = self.scaler.inverse_scale_output(denoised_pred)
-        # print(f"Model predicted before denoise:{model_pred.cpu().numpy()}")
-        # print(f"Model predicted after denoise: {denoised_pred.cpu().numpy()}")
-        # print(f"Difference between the model_pred and denoised_pred: {model_pred.cpu().numpy() - denoised_pred.cpu().numpy()}")
         if len(denoised_pred.size()) == 3:
             denoised_pred = denoised_pred[0]
         return denoised_pred.cpu().numpy()
 
     @torch.no_grad()
     def denoise_only(self, noisy_action, state: np.ndarray, denoiser, fixed_sigma: float, goal: Optional[np.ndarray] = None, extra_args=None) -> np.ndarray:
-        # Prepare inputs
         state = torch.from_numpy(state).float().to(self.device).unsqueeze(0)
         state = self.scaler.scale_input(state)
         
@@ -519,7 +489,6 @@ class DiffusionSDE(BaseAgent):
         if goal is not None:
             goal = self.scaler.scale_input(goal)
         
-        # Use EMA model
         if self.use_ema:
             self.ema_helper.store(self.model.parameters())
             self.ema_helper.copy_to(self.model.parameters())
@@ -540,23 +509,18 @@ class DiffusionSDE(BaseAgent):
         )
         denoised_pred[0, 1:3] = yz_component
 
-        # print(f"model_pred after denoising: {denoised_pred.cpu().numpy()}")
         # Scale back to original range
         denoised_pred = self.scaler.inverse_scale_output(denoised_pred)
-        # print(f"Model predicted action after scaling back: {model_pred.cpu().numpy()}")
         if len(denoised_pred.size()) == 3:
             denoised_pred = denoised_pred[0]
-        # print(f"Predicted action: {model_pred.cpu().numpy()}")
         return denoised_pred.cpu().numpy()
 
     def add_noise_to_action_SDE_v2(self, pred_action, fixed_sigma, rng):
         if isinstance(pred_action, torch.Tensor):
             pred_action = pred_action.cpu().numpy()
 
-        # Make a copy to avoid modifying the original
         action_copy = pred_action.copy()
         
-        # Extract the action array
         action = action_copy[0]
         
         # Create noise vector (same shape as action)
@@ -568,7 +532,6 @@ class DiffusionSDE(BaseAgent):
         # Add noise directly to the original action
         noisy_action = action + noise
         
-        # Return with the original shape
         return noisy_action.reshape(1, 3)
     
     @torch.no_grad()
@@ -583,11 +546,9 @@ class DiffusionSDE(BaseAgent):
         for data in self.test_dataloader:
             state, action, mask = data
             
-            # Scale and move to device
             state = self.scaler.scale_input(state).to(self.device)
             action = self.scaler.scale_output(action).to(self.device)
             
-            # Calculate loss
             loss = self.model.loss(action, state)
             val_losses.append(loss.item())
             
@@ -598,14 +559,11 @@ class DiffusionSDE(BaseAgent):
     
     def _export_loss_log(self, loss_log):
         """Export loss log to file"""
-        # Save to numpy files
         export_path = os.path.join(self.working_dir, 'loss_log')
         os.makedirs(export_path, exist_ok=True)
         
-        # Save as numpy for easy loading
         np.save(os.path.join(export_path, 'loss_log.npy'), loss_log)
         
-        # Also save as simple text files for easy viewing
         with open(os.path.join(export_path, 'train_loss.txt'), 'w') as f:
             for epoch, loss in zip(loss_log['epoch'], loss_log['train_loss']):
                 f.write(f"{epoch},{loss}\n")
@@ -636,28 +594,3 @@ class DiffusionSDE(BaseAgent):
         if self.use_ema:
             self.ema_helper.restore(self.model.parameters())
         torch.save(self.model.state_dict(), os.path.join(store_path, "non_ema_model_state_dict.pth"))
-# class ActionScaler:
-#     def __init__(self):
-#         # Use the exact bounds from training dataset
-#         # self.action_min = np.array([-2.05728892, -2.43230054, -3.90826189])
-#         # self.action_max = np.array([2.16420668, 1.09369912, 6.95218648])
-#         self.action_min = np.array([-0.05, -0.05, -0.05])  # Typical min delta
-#         self.action_max = np.array([0.05, 0.05, 0.05])     # Typical max delta
-
-#     def scale(self, action):
-#         """Scale action to [-1, 1]"""
-#         # Handle division by zero
-#         denominator = self.action_max - self.action_min
-#         denominator[denominator == 0] = 1.0
-        
-#         # Clip the action to be within bounds before scaling
-#         action_clipped = np.clip(action, self.action_min, self.action_max)
-        
-#         return (action_clipped - self.action_min) / denominator * 2 - 1
-        
-#     def unscale(self, scaled_action):
-#         """Convert scaled action back to original range"""
-#         # First clip the scaled action to [-1, 1] to ensure it's in the valid range
-#         scaled_action_clipped = np.clip(scaled_action, -1.0, 1.0)
-        
-#         return ((scaled_action_clipped + 1) / 2) * (self.action_max - self.action_min) + self.action_min
